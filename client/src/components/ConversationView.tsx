@@ -8,6 +8,7 @@ import { Dialog, DialogClose, DialogContent, DialogTitle } from '~/components/ui
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '~/components/ui/dropdown-menu';
 import { Skeleton } from '~/components/ui/skeleton';
 import { ChatComposer, composerActionClass, composerIconClass } from '~/components/chat-composer';
+import { EmojiPicker } from '~/components/EmojiPicker';
 import LinkifiedText from '~/components/LinkifiedText';
 import RenderAttachment from '~/components/RenderAttachment';
 import { useAuth } from '~/context/AuthContext';
@@ -206,6 +207,20 @@ export const ConversationView = ({ chat }: { chat: ChatSummary }) => {
 		if (others.length) sendFiles(others, 'Files');
 	};
 
+	const insertEmoji = (emoji: string) => {
+		const el = messageInputRef.current;
+		const start = el?.selectionStart ?? newMessage.length;
+		const end = el?.selectionEnd ?? newMessage.length;
+		const updated = newMessage.slice(0, start) + emoji + newMessage.slice(end);
+		setNewMessage(updated);
+		if (updated.trim()) notifyTyping();
+		requestAnimationFrame(() => {
+			if (!el) return;
+			const cursor = start + emoji.length;
+			el.focus();
+			el.setSelectionRange(cursor, cursor);
+		});
+	};
 	const handleEnterSend = () => {
 		sendStagedFiles();
 		if (newMessage.trim()) {
@@ -398,7 +413,9 @@ export const ConversationView = ({ chat }: { chat: ChatSummary }) => {
 					onPaste={handlePaste}
 					leading={
 						<>
+						<EmojiPicker onSelect={insertEmoji} disabled={!partner || recording} />
 							<DropdownMenu>
+			
 								<DropdownMenuTrigger asChild>
 									<Button variant='ghost' size='icon' type='button' aria-label='Attach a file' title='Attach a file' className={composerIconClass}>
 										<MdAttachFile />
